@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/em-api/:path*",
+      "destination": "https://api.electricitymaps.com/:path*"
+    }
+  ]
+}
