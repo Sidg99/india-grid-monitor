@@ -16,6 +16,7 @@
  */
 
 import { ForecastPoint } from '../types';
+import { istStringToUTCMs, utcToISTHHMM } from '../utils/time';
 
 const OPEN_METEO_URL =
   'https://api.open-meteo.com/v1/forecast' +
@@ -63,29 +64,27 @@ export async function fetchOpenMeteoForecast(): Promise<OpenMeteoForecast> {
   const json: OpenMeteoResponse = await res.json();
   const { time, shortwave_radiation, wind_speed_100m } = json.hourly;
 
-  const now = Date.now();
+  const nowUtcMs = Date.now();
   const history: ForecastPoint[] = [];
   const forecast: ForecastPoint[] = [];
 
   for (let i = 0; i < time.length; i++) {
-    const ts  = new Date(time[i]).getTime();
-    const rad = shortwave_radiation[i] ?? 0;
-    const spd = wind_speed_100m[i]     ?? 0;
-
-    // HH:mm label in IST (already in Asia/Kolkata due to timezone param)
-    const d  = new Date(time[i]);
-    const hh = String(d.getHours()).padStart(2, '0');
-    const mm = String(d.getMinutes()).padStart(2, '0');
+    // Open-Meteo returns "YYYY-MM-DDTHH:mm" (no tz suffix) in Asia/Kolkata.
+    // new Date("...T14:00") is browser-local — wrong outside IST.
+    // istStringToUTCMs appends +05:30 to force correct UTC conversion.
+    const utcMs = istStringToUTCMs(time[i]);
+    const rad   = shortwave_radiation[i] ?? 0;
+    const spd   = wind_speed_100m[i]     ?? 0;
 
     const point: ForecastPoint = {
-      time:     `${hh}:${mm}`,
-      timestamp: ts,
-      solarGW:  toSolarGW(rad),
-      windGW:   toWindGW(spd),
-      demandGW: 0, // demand not provided by Open-Meteo
+      time:      utcToISTHHMM(utcMs),  // always IST, regardless of browser tz
+      timestamp: utcMs,
+      solarGW:   toSolarGW(rad),
+      windGW:    toWindGW(spd),
+      demandGW:  0,
     };
 
-    if (ts <= now) {
+    if (utcMs <= nowUtcMs) {
       history.push(point);
     } else {
       forecast.push(point);

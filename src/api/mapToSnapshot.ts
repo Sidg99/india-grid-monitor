@@ -22,6 +22,7 @@ import {
   FuelType,
 } from '../types';
 import { buildSnapshot } from '../data/gridSimulator';
+import { utcToISTHHMM } from '../utils/time';
 
 const MW_TO_GW = 0.001;
 
@@ -115,24 +116,23 @@ function breakdownToSources(
     .sort((a, b) => b.generationGW - a.generationGW);
 }
 
-/** Convert an EM history array to our ForecastPoint array */
+/** Convert an EM history array to our ForecastPoint array, all times in IST */
 function historyToPoints(history: EMHistoryPoint[]): ForecastPoint[] {
   return history
     .filter(h => h && h.datetime)
     .map(h => {
-      const d = new Date(h.datetime);
-      const hh = String(d.getHours()).padStart(2, '0');
-      const mm = String(d.getMinutes()).padStart(2, '0');
-      const prod = h.powerProductionBreakdown ?? h.powerConsumptionBreakdown;
-      const solarMW  = prod?.solar  ?? 0;
-      const windMW   = prod?.wind   ?? 0;
+      // EM timestamps are UTC ("...Z") — convert to IST for display
+      const utcMs   = new Date(h.datetime).getTime();
+      const prod    = h.powerProductionBreakdown ?? h.powerConsumptionBreakdown;
+      const solarMW = prod?.solar  ?? 0;
+      const windMW  = prod?.wind   ?? 0;
       const demandMW = h.powerConsumptionTotal ?? h.powerProductionTotal ?? 0;
       return {
-        time:      `${hh}:${mm}`,
-        timestamp: d.getTime(),
-        solarGW:   Math.round((solarMW as number)  * MW_TO_GW * 10) / 10,
-        windGW:    Math.round((windMW  as number)   * MW_TO_GW * 10) / 10,
-        demandGW:  Math.round((demandMW as number)  * MW_TO_GW * 10) / 10,
+        time:      utcToISTHHMM(utcMs),
+        timestamp: utcMs,
+        solarGW:   Math.round((solarMW  as number) * MW_TO_GW * 10) / 10,
+        windGW:    Math.round((windMW   as number) * MW_TO_GW * 10) / 10,
+        demandGW:  Math.round((demandMW as number) * MW_TO_GW * 10) / 10,
       };
     });
 }
@@ -247,7 +247,6 @@ export function assembleSnapshot(
 
   return {
     timestamp:         mix?.datetime ? new Date(mix.datetime) : new Date(),
-    frequencyHz:       fallback.frequencyHz,
     totalDemandGW:     Math.round((totalDemandGW || fallback.totalDemandGW) * 10) / 10,
     totalGenerationGW: Math.round(totalGenGW * 10) / 10,
     surplusGW:         Math.round((totalGenGW - (totalDemandGW || fallback.totalDemandGW)) * 100) / 100,

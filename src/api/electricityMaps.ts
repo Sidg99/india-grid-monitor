@@ -5,6 +5,15 @@
  * All values from the API are in MW — we convert to GW throughout.
  */
 
+// /em-api is proxied to https://api.electricitymaps.com by:
+//   dev  → vite.config.ts  server.proxy
+//   prod → vercel.json     rewrites
+// For other hosts, add an equivalent proxy rule.
+//
+// SECURITY: VITE_ELECTRICITY_MAPS_TOKEN is embedded in the client JS bundle
+// and readable via DevTools. For a production key with significant quotas,
+// move the proxy to a Vercel API route (api/em-proxy.ts) holding the token
+// as a server-side env var (no VITE_ prefix) so it never reaches the browser.
 const BASE = '/em-api/v3';
 
 // India zone keys

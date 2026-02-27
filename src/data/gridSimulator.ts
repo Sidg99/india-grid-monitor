@@ -10,6 +10,7 @@
  */
 
 import { GridSnapshot, GenerationSource, RegionData, ForecastPoint, FuelType } from '../types';
+import { getISTHour, getISTMinute, utcToISTHHMM } from '../utils/time';
 
 // ── Installed capacities (GW) — approximate CEA 2024-25 data ──────────────
 const INSTALLED: Record<FuelType, number> = {
@@ -109,8 +110,9 @@ function hydroForHour(hour: number, minute: number): number {
 }
 
 export function buildSnapshot(now: Date = new Date()): GridSnapshot {
-  const h = now.getHours();
-  const m = now.getMinutes();
+  // Always use IST for time-based curves, regardless of server/browser timezone
+  const h = getISTHour(now.getTime());
+  const m = getISTMinute(now.getTime());
 
   const demandGW  = jitter(demandForHour(h, m), 0.01);
   const solarGW   = jitter(solarForHour(h, m), 0.05);
@@ -161,9 +163,6 @@ export function buildSnapshot(now: Date = new Date()): GridSnapshot {
     .filter(s => s.isRenewable)
     .reduce((s, x) => s + x.generationGW, 0);
   const renewablePercent = Math.round((renewableGen / totalGenGW) * 100);
-
-  // Frequency — Indian grid targets 50 Hz ± 0.3 Hz
-  const frequencyHz = +(50 + (Math.random() - 0.5) * 0.06).toFixed(3);
 
   // ── Regions ──────────────────────────────────────────────────────────────
   const regions: RegionData[] = [
@@ -217,36 +216,35 @@ export function buildSnapshot(now: Date = new Date()): GridSnapshot {
   // ── 24-hour history (past 24 h in 30-min slots) ───────────────────────────
   const history24h: ForecastPoint[] = [];
   for (let i = 47; i >= 0; i--) {
-    const ts = new Date(now.getTime() - i * 30 * 60 * 1000);
-    const th = ts.getHours();
-    const tm = ts.getMinutes();
+    const tsMs = now.getTime() - i * 30 * 60 * 1000;
+    const th   = getISTHour(tsMs);
+    const tm   = getISTMinute(tsMs);
     history24h.push({
-      time: `${String(th).padStart(2, '0')}:${String(tm).padStart(2, '0')}`,
-      timestamp: ts.getTime(),
-      solarGW: +jitter(solarForHour(th, tm), 0.08).toFixed(1),
-      windGW:  +jitter(windForHour(th, tm), 0.1).toFixed(1),
-      demandGW: +jitter(demandForHour(th, tm), 0.02).toFixed(1),
+      time:      utcToISTHHMM(tsMs),
+      timestamp: tsMs,
+      solarGW:   +jitter(solarForHour(th, tm), 0.08).toFixed(1),
+      windGW:    +jitter(windForHour(th, tm), 0.1).toFixed(1),
+      demandGW:  +jitter(demandForHour(th, tm), 0.02).toFixed(1),
     });
   }
 
   // ── 24-hour forecast (next 24 h in 30-min slots) ──────────────────────────
   const forecast24h: ForecastPoint[] = [];
   for (let i = 0; i <= 48; i++) {
-    const ts = new Date(now.getTime() + i * 30 * 60 * 1000);
-    const th = ts.getHours();
-    const tm = ts.getMinutes();
+    const tsMs = now.getTime() + i * 30 * 60 * 1000;
+    const th   = getISTHour(tsMs);
+    const tm   = getISTMinute(tsMs);
     forecast24h.push({
-      time: `${String(th).padStart(2, '0')}:${String(tm).padStart(2, '0')}`,
-      timestamp: ts.getTime(),
-      solarGW: +jitter(solarForHour(th, tm), 0.06).toFixed(1),
-      windGW:  +jitter(windForHour(th, tm), 0.09).toFixed(1),
-      demandGW: +jitter(demandForHour(th, tm), 0.02).toFixed(1),
+      time:      utcToISTHHMM(tsMs),
+      timestamp: tsMs,
+      solarGW:   +jitter(solarForHour(th, tm), 0.06).toFixed(1),
+      windGW:    +jitter(windForHour(th, tm), 0.09).toFixed(1),
+      demandGW:  +jitter(demandForHour(th, tm), 0.02).toFixed(1),
     });
   }
 
   return {
     timestamp: now,
-    frequencyHz,
     totalDemandGW: +demandGW.toFixed(1),
     totalGenerationGW: +totalGenGW.toFixed(1),
     surplusGW: +surplusGW.toFixed(2),

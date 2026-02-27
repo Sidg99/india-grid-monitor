@@ -42,7 +42,6 @@ export interface ForecastPoint {
 
 export interface GridSnapshot {
   timestamp: Date;
-  frequencyHz: number;
   totalDemandGW: number;
   totalGenerationGW: number;
   surplusGW: number;
