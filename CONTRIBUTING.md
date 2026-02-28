@@ -152,7 +152,7 @@ The API response includes `"estimationMethod": "SANDBOX_MODE_DATA"` and a `_disc
 - [ ] Interconnector flow diagram between regions
 
 ### Infrastructure
-- [ ] Add a simple backend proxy (Node/Cloudflare Worker) so the Electricity Maps key is not exposed in the client bundle
+- [x] Backend proxy added (`/em-api/*` -> `api/em-proxy.ts`) so the Electricity Maps token stays server-side
 - [ ] Automated tests for the data mapping layer (especially the national vs regional zone quirk)
 
 ---

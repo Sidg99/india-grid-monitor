@@ -12,35 +12,18 @@ import {
 import { fetchOpenMeteoForecast } from '../api/openMeteo';
 import { assembleSnapshot } from '../api/mapToSnapshot';
 
-const REFRESH_INTERVAL_MS  = 5 * 60 * 1000;   // Electricity Maps updates ~every 5 min
-const OPENMETEO_REFRESH_MS = 60 * 60 * 1000;  // Open-Meteo updates every hour
+const REFRESH_INTERVAL_MS = 5 * 60 * 1000; // Electricity Maps updates ~every 5 min
 
 export type DataSource = 'live' | 'simulation' | 'loading' | 'error';
 
 export function useGridData() {
-  const [data,        setData]        = useState<GridSnapshot>(() => buildSnapshot());
+  const [data, setData] = useState<GridSnapshot>(() => buildSnapshot());
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
-  const [isLive,      setIsLive]      = useState(true);
-  const [source,      setSource]      = useState<DataSource>('loading');
-  const [error,       setError]       = useState<string | null>(null);
-
-  const hasToken = !!(import.meta.env.VITE_ELECTRICITY_MAPS_TOKEN as string | undefined);
+  const [isLive, setIsLive] = useState(true);
+  const [source, setSource] = useState<DataSource>('loading');
+  const [error, setError] = useState<string | null>(null);
 
   const fetchReal = useCallback(async () => {
-    if (!hasToken) {
-      setSource('simulation');
-      // Still fetch Open-Meteo for forecast even without EM token
-      const openMeteo = await fetchOpenMeteoForecast().catch(() => null);
-      const sim = buildSnapshot();
-      if (openMeteo) {
-        sim.history24h  = openMeteo.history;
-        sim.forecast24h = openMeteo.forecast;
-      }
-      setData(sim);
-      setLastUpdated(new Date());
-      return;
-    }
-
     setSource('loading');
     setError(null);
 
@@ -77,13 +60,21 @@ export function useGridData() {
       setError(null);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      console.error('[India Grid Monitor] API error, falling back to simulation:', msg);
+      console.warn('[India Grid Monitor] API unavailable, falling back to simulation:', msg);
       setError(msg);
-      setSource('error');
-      setData(buildSnapshot());
+      setSource('simulation');
+
+      const openMeteo = await fetchOpenMeteoForecast().catch(() => null);
+      const sim = buildSnapshot();
+      if (openMeteo) {
+        sim.history24h = openMeteo.history;
+        sim.forecast24h = openMeteo.forecast;
+      }
+
+      setData(sim);
       setLastUpdated(new Date());
     }
-  }, [hasToken]);
+  }, []);
 
   const simulationTick = useCallback(() => {
     setData(buildSnapshot());
@@ -93,21 +84,19 @@ export function useGridData() {
   useEffect(() => {
     fetchReal();
     if (!isLive) return;
+    const emId = setInterval(fetchReal, REFRESH_INTERVAL_MS);
+    return () => clearInterval(emId);
+  }, [isLive, fetchReal]);
 
-    if (hasToken) {
-      const emId = setInterval(fetchReal, REFRESH_INTERVAL_MS);
-      return () => clearInterval(emId);
-    } else {
-      // No EM token — animate simulation every 30 s, refresh Open-Meteo hourly
-      const simId    = setInterval(simulationTick, 30_000);
-      const meteoId  = setInterval(fetchReal, OPENMETEO_REFRESH_MS);
-      return () => { clearInterval(simId); clearInterval(meteoId); };
-    }
-  }, [isLive, hasToken, fetchReal, simulationTick]);
+  useEffect(() => {
+    if (!isLive || source === 'live' || source === 'loading') return;
+    const simId = setInterval(simulationTick, 30_000);
+    return () => clearInterval(simId);
+  }, [isLive, source, simulationTick]);
 
   const refresh = useCallback(() => {
     fetchReal();
   }, [fetchReal]);
 
-  return { data, lastUpdated, isLive, setIsLive, refresh, source, error, hasToken };
+  return { data, lastUpdated, isLive, setIsLive, refresh, source, error };
 }

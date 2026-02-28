@@ -3,7 +3,7 @@ import {
   ResponsiveContainer, ReferenceLine,
 } from 'recharts';
 import { ForecastPoint } from '../types';
-import { format } from 'date-fns';
+import { utcToISTHHMM } from '../utils/time';
 
 interface ForecastChartProps {
   history: ForecastPoint[];
@@ -41,9 +41,17 @@ export function ForecastChart({ history, forecast, nowTimestamp }: ForecastChart
   ];
 
   // Thin out to every 2nd point to reduce clutter
-  const thinned = combined.filter((_, i) => i % 2 === 0);
+  const thinned = combined
+    .filter((_, i) => i % 2 === 0)
+    .map(p => ({
+      ...p,
+      solarActual: p.isForecast ? null : p.solarGW,
+      solarForecast: p.isForecast ? p.solarGW : null,
+      windActual: p.isForecast ? null : p.windGW,
+      windForecast: p.isForecast ? p.windGW : null,
+    }));
 
-  const nowLabel = format(new Date(nowTimestamp), 'HH:mm');
+  const nowLabel = utcToISTHHMM(nowTimestamp);
 
   return (
     <div className="bg-slate-800/60 border border-slate-700/50 rounded-xl p-4">
@@ -105,20 +113,39 @@ export function ForecastChart({ history, forecast, nowTimestamp }: ForecastChart
             />
             <Area
               type="monotone"
-              dataKey="solarGW"
-              name="Solar"
+              dataKey="solarActual"
+              name="Solar (actual)"
               stroke="#f97316"
               strokeWidth={1.5}
               fill="url(#gSolar)"
               dot={false}
-              strokeDasharray={(d: any) => d?.isForecast ? '4 3' : undefined}
             />
             <Area
               type="monotone"
-              dataKey="windGW"
-              name="Wind"
+              dataKey="solarForecast"
+              name="Solar (forecast)"
+              stroke="#f97316"
+              strokeWidth={1.5}
+              strokeDasharray="4 3"
+              fill="url(#gSolar)"
+              dot={false}
+            />
+            <Area
+              type="monotone"
+              dataKey="windActual"
+              name="Wind (actual)"
               stroke="#22c55e"
               strokeWidth={1.5}
+              fill="url(#gWind)"
+              dot={false}
+            />
+            <Area
+              type="monotone"
+              dataKey="windForecast"
+              name="Wind (forecast)"
+              stroke="#22c55e"
+              strokeWidth={1.5}
+              strokeDasharray="4 3"
               fill="url(#gWind)"
               dot={false}
             />

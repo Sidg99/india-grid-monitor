@@ -57,7 +57,7 @@ Open [http://localhost:3000](http://localhost:3000).
 
 - API docs: [docs.electricitymaps.com](https://docs.electricitymaps.com)
 - Zones used: `IN` (national), `IN-NO`, `IN-WE`, `IN-SO`, `IN-EA`, `IN-NE`
-- Set via `VITE_ELECTRICITY_MAPS_TOKEN` in `.env`
+- Set via `ELECTRICITY_MAPS_TOKEN` in `.env` (dev proxy) and Vercel project env vars (prod proxy)
 - **Sandbox key** → data is intentionally wrong (their disclaimer: *"SANDBOX MODE: intentionally inaccurate data for integration testing"*)
 - **Production key** → real-time generation mix, carbon intensity, and per-zone breakdowns
 

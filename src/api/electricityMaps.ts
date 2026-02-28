@@ -10,10 +10,10 @@
 //   prod → vercel.json     rewrites
 // For other hosts, add an equivalent proxy rule.
 //
-// SECURITY: VITE_ELECTRICITY_MAPS_TOKEN is embedded in the client JS bundle
-// and readable via DevTools. For a production key with significant quotas,
-// move the proxy to a Vercel API route (api/em-proxy.ts) holding the token
-// as a server-side env var (no VITE_ prefix) so it never reaches the browser.
+// SECURITY: auth token is injected server-side by:
+//   dev  -> vite.config.ts proxy (from ELECTRICITY_MAPS_TOKEN env)
+//   prod -> api/em-proxy.ts (Vercel Function)
+// The browser never sees the token.
 const BASE = '/em-api/v3';
 
 // India zone keys
@@ -119,16 +119,8 @@ export interface EMRegionalResponse {
 
 // ── Fetch helpers ─────────────────────────────────────────────────────────
 
-function getToken(): string {
-  const token = import.meta.env.VITE_ELECTRICITY_MAPS_TOKEN as string | undefined;
-  if (!token) throw new Error('VITE_ELECTRICITY_MAPS_TOKEN is not set in .env');
-  return token;
-}
-
 async function emFetch<T>(path: string): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, {
-    headers: { 'auth-token': getToken() },
-  });
+  const res = await fetch(`${BASE}${path}`);
   if (!res.ok) {
     const body = await res.text().catch(() => '');
     throw new Error(`Electricity Maps API error ${res.status}: ${body}`);

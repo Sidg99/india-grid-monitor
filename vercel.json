@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/em-api/:path*",
-      "destination": "https://api.electricitymaps.com/:path*"
+      "destination": "/api/em-proxy?path=:path*"
     }
   ]
 }

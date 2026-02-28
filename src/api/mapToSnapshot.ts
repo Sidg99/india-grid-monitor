@@ -137,6 +137,26 @@ function historyToPoints(history: EMHistoryPoint[]): ForecastPoint[] {
     });
 }
 
+function getNearestDemandGW(
+  targetUtcMs: number,
+  emHistory: ForecastPoint[],
+): number | null {
+  if (!emHistory.length) return null;
+  let best: ForecastPoint | null = null;
+  let bestDelta = Number.POSITIVE_INFINITY;
+
+  for (const point of emHistory) {
+    const delta = Math.abs(point.timestamp - targetUtcMs);
+    if (delta < bestDelta) {
+      best = point;
+      bestDelta = delta;
+    }
+  }
+
+  // Open-Meteo points are hourly; allow up to ~90 min mismatch before rejecting.
+  return bestDelta <= 90 * 60 * 1000 ? best!.demandGW : null;
+}
+
 const RENEWABLE_FUELS = new Set(['hydro', 'solar', 'wind', 'biomass', 'geothermal', 'hydro discharge']);
 
 /** Build regional rows from per-zone results, falling back to simulation for failed zones */
@@ -233,8 +253,8 @@ export function assembleSnapshot(
   const history24h: ForecastPoint[] = openMeteo?.history.length
     ? openMeteo.history.map(p => ({
         ...p,
-        // Keep EM demand data if available, otherwise keep 0
-        demandGW: emHistory.find(e => e.time === p.time)?.demandGW ?? p.demandGW,
+        // Keep EM demand data using nearest timestamp match to avoid HH:mm collisions across days.
+        demandGW: getNearestDemandGW(p.timestamp, emHistory) ?? p.demandGW,
       }))
     : emHistory;
 
