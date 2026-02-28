@@ -51,7 +51,9 @@ function parseNumber(value: unknown): number | null {
 
 function extractReportRows(html: string): IexReportRow[] {
   const normalized = html.replace(/\\"/g, '"').replace(/\\n/g, '');
-  const match = normalized.match(/"reportData":\{"records":(\[.*?\]),"searchParams"/s);
+  const match =
+    normalized.match(/"reportData":\{"records":(\[.*?\])\}\s*,\s*"searchParams"/s) ??
+    normalized.match(/"reportData":\{"records":(\[.*?\])\s*,\s*"searchParams"/s);
   if (match?.[1]) {
     return JSON.parse(match[1]) as IexReportRow[];
   }
