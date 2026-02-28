@@ -1,18 +1,23 @@
 import clsx from 'clsx';
 import { TrendingUp, TrendingDown, Minus, Wifi, WifiOff } from 'lucide-react';
 import { RegionData } from '../types';
+import { ReactNode } from 'react';
 
 interface RegionalBreakdownProps {
   regions: RegionData[];
+  provenance?: ReactNode;
 }
 
-export function RegionalBreakdown({ regions }: RegionalBreakdownProps) {
+export function RegionalBreakdown({ regions, provenance }: RegionalBreakdownProps) {
   return (
     <div className="bg-slate-800/60 border border-slate-700/50 rounded-xl p-4">
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-slate-300 text-sm font-semibold uppercase tracking-wider">
-          Regional Grid Overview
-        </h2>
+        <div className="flex items-center gap-2">
+          <h2 className="text-slate-300 text-sm font-semibold uppercase tracking-wider">
+            Regional Grid Overview
+          </h2>
+          {provenance}
+        </div>
         <div className="flex items-center gap-3 text-[10px] text-slate-500">
           <span className="flex items-center gap-1"><Wifi className="w-3 h-3 text-green-400" /> Live</span>
           <span className="flex items-center gap-1"><WifiOff className="w-3 h-3 text-amber-400" /> Simulated</span>

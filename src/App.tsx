@@ -1,24 +1,40 @@
 import { useGridData } from './hooks/useGridData';
-import { useMarketData } from './hooks/useMarketData';
 import { Header } from './components/Header';
 import { MetricCard } from './components/MetricCard';
 import { GenerationMix } from './components/GenerationMix';
 import { ForecastChart } from './components/ForecastChart';
-import { CarbonIntensity } from './components/CarbonIntensity';
-import { RegionalBreakdown } from './components/RegionalBreakdown';
-import { InstalledCapacity } from './components/InstalledCapacity';
 import { SurplusDeficit } from './components/SurplusDeficit';
-import { MarketOverview } from './components/MarketOverview';
 import { Footer } from './components/Footer';
 import { Zap, Sun, Wind, Flame } from 'lucide-react';
+import { DataProvenanceBadge } from './components/DataProvenanceBadge';
 
 export default function App() {
   const { data, lastUpdated, isLive, setIsLive, refresh, source, error } = useGridData();
-  const { market } = useMarketData();
+  const gridBadge = <DataProvenanceBadge kind="live" label="NPP live" />;
+
+  if (!data) {
+    return (
+      <div className="min-h-screen bg-slate-900 text-white font-['Inter',sans-serif]">
+        <Header
+          lastUpdated={lastUpdated}
+          isLive={isLive}
+          source={source}
+          error={error}
+          onToggleLive={() => setIsLive(v => !v)}
+          onRefresh={refresh}
+        />
+        <main className="mx-auto max-w-screen-2xl px-4 py-8">
+          <div className="rounded-xl border border-slate-700/50 bg-slate-800/60 p-5 text-sm text-slate-300">
+            Waiting for National Power Portal live data. No simulated fallback is used.
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   const solarSource = data.sources.find(s => s.fuel === 'solar');
-  const windSource  = data.sources.find(s => s.fuel === 'wind');
-  const coalSource  = data.sources.find(s => s.fuel === 'coal');
+  const windSource = data.sources.find(s => s.fuel === 'wind');
+  const coalSource = data.sources.find(s => s.fuel === 'coal');
 
   return (
     <div className="min-h-screen bg-slate-900 text-white font-['Inter',sans-serif]">
@@ -31,100 +47,78 @@ export default function App() {
         onRefresh={refresh}
       />
 
-      <main className="max-w-screen-2xl mx-auto px-4 py-6 space-y-6">
-
-        {/* ── Row 1: Key metric cards ─────────────────────────────────────── */}
-        <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <main className="mx-auto max-w-screen-2xl space-y-6 px-4 py-6">
+        <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           <MetricCard
             label="Total Demand"
             value={data.totalDemandGW.toFixed(1)}
             unit="GW"
-            subtext="All-India consumption"
-            icon={<Zap className="w-4 h-4" />}
+            subtext="NPP demand met"
+            icon={<Zap className="h-4 w-4" />}
             accent="blue"
           />
           <MetricCard
             label="Total Generation"
             value={data.totalGenerationGW.toFixed(1)}
             unit="GW"
-            subtext="Gross generation"
-            icon={<Zap className="w-4 h-4" />}
+            subtext="Fuel-wise NPP generation"
+            icon={<Zap className="h-4 w-4" />}
             accent="green"
           />
           <MetricCard
             label="Solar"
-            value={solarSource?.generationGW.toFixed(1) ?? '—'}
+            value={solarSource?.generationGW.toFixed(1) ?? '-'}
             unit="GW"
-            subtext={`of ${solarSource?.installedGW} GW installed`}
-            icon={<Sun className="w-4 h-4" />}
+            icon={<Sun className="h-4 w-4" />}
             accent="orange"
           />
           <MetricCard
             label="Wind"
-            value={windSource?.generationGW.toFixed(1) ?? '—'}
+            value={windSource?.generationGW.toFixed(1) ?? '-'}
             unit="GW"
-            subtext={`of ${windSource?.installedGW} GW installed`}
-            icon={<Wind className="w-4 h-4" />}
+            icon={<Wind className="h-4 w-4" />}
             accent="green"
           />
           <MetricCard
-            label="Coal"
-            value={coalSource?.generationGW.toFixed(1) ?? '—'}
+            label="Thermal"
+            value={coalSource?.generationGW.toFixed(1) ?? '-'}
             unit="GW"
-            subtext={`of ${coalSource?.installedGW} GW installed`}
-            icon={<Flame className="w-4 h-4" />}
+            icon={<Flame className="h-4 w-4" />}
             accent="amber"
           />
           <MetricCard
             label="Renewables"
             value={data.renewablePercent}
             unit="%"
-            subtext="of current generation"
+            subtext="from live generation mix"
             accent="green"
           />
         </section>
 
-        {/* ── Row 2: Carbon + Surplus ─────────────────────────────────────── */}
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <CarbonIntensity
-            carbonIntensity={data.carbonIntensity}
-            renewablePercent={data.renewablePercent}
-          />
+        <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <SurplusDeficit
             demandGW={data.totalDemandGW}
             generationGW={data.totalGenerationGW}
             surplusGW={data.surplusGW}
+            provenance={gridBadge}
           />
+          <GenerationMix sources={data.sources} totalGW={data.totalGenerationGW} provenance={gridBadge} />
         </section>
 
-        {/* ── Row 3: Generation Mix + Installed Capacity ─────────────────── */}
-        <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <GenerationMix sources={data.sources} totalGW={data.totalGenerationGW} />
-          <InstalledCapacity sources={data.sources} />
-        </section>
-
-        {/* ── Row 4: Solar/Wind forecast ──────────────────────────────────── */}
         <section>
-          <ForecastChart
-            history={data.history24h}
-            forecast={data.forecast24h}
-            nowTimestamp={data.timestamp.getTime()}
-          />
+          <ForecastChart points={data.history24h} provenance={gridBadge} />
         </section>
 
-        {/* ── Row 5: Regional breakdown ───────────────────────────────────── */}
-        <section>
-          <RegionalBreakdown regions={data.regions} />
+        <section className="rounded-xl border border-slate-700/50 bg-slate-800/60 p-4 text-xs text-slate-400">
+          <p className="font-semibold uppercase tracking-wider text-slate-300">Not shown intentionally</p>
+          <p className="mt-1">
+            Carbon intensity, regional breakdown, and exchange market prices are hidden because this app currently has no
+            reliable free real-time API source for those panels.
+          </p>
         </section>
-
-        {/* ── Row 6: Wholesale market ──────────────────────────────────────── */}
-        <section>
-          <MarketOverview market={market} />
-        </section>
-
       </main>
 
-      <Footer source={source} />
+      <Footer source={source} primarySource="npp" />
     </div>
   );
 }

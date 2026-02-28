@@ -1,9 +1,11 @@
 import clsx from 'clsx';
 import { Leaf } from 'lucide-react';
+import { ReactNode } from 'react';
 
 interface CarbonIntensityProps {
   carbonIntensity: number; // gCO2/kWh
   renewablePercent: number;
+  provenance?: ReactNode;
 }
 
 function intensityLabel(ci: number): { label: string; accent: string; bg: string } {
@@ -14,7 +16,7 @@ function intensityLabel(ci: number): { label: string; accent: string; bg: string
   return              { label: 'Very High',  accent: 'text-red-400',    bg: 'bg-red-500/20' };
 }
 
-export function CarbonIntensity({ carbonIntensity, renewablePercent }: CarbonIntensityProps) {
+export function CarbonIntensity({ carbonIntensity, renewablePercent, provenance }: CarbonIntensityProps) {
   const { label, accent, bg } = intensityLabel(carbonIntensity);
 
   // Bar: scale 0–900 gCO2/kWh
@@ -33,9 +35,12 @@ export function CarbonIntensity({ carbonIntensity, renewablePercent }: CarbonInt
         <span className="text-slate-400 text-xs font-medium uppercase tracking-wider">
           Carbon Intensity
         </span>
-        <span className={clsx('text-xs font-semibold px-2 py-0.5 rounded-full', accent, bg)}>
-          {label}
-        </span>
+        <div className="flex items-center gap-2">
+          {provenance}
+          <span className={clsx('text-xs font-semibold px-2 py-0.5 rounded-full', accent, bg)}>
+            {label}
+          </span>
+        </div>
       </div>
 
       <div className={clsx('text-4xl font-bold font-mono mb-1', accent)}>

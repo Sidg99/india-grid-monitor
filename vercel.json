@@ -1,8 +1,8 @@
 {
   "rewrites": [
     {
-      "source": "/em-api/:path*",
-      "destination": "/api/em-proxy?path=:path*"
+      "source": "/npp-api/:path*",
+      "destination": "https://npp.gov.in/dashBoard/:path*"
     }
   ]
 }

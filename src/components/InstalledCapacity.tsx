@@ -2,9 +2,11 @@ import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell,
 } from 'recharts';
 import { GenerationSource } from '../types';
+import { ReactNode } from 'react';
 
 interface InstalledCapacityProps {
   sources: GenerationSource[];
+  provenance?: ReactNode;
 }
 
 function CustomTooltip({ active, payload }: any) {
@@ -21,14 +23,17 @@ function CustomTooltip({ active, payload }: any) {
   );
 }
 
-export function InstalledCapacity({ sources }: InstalledCapacityProps) {
+export function InstalledCapacity({ sources, provenance }: InstalledCapacityProps) {
   const data = [...sources].sort((a, b) => b.installedGW - a.installedGW);
 
   return (
     <div className="bg-slate-800/60 border border-slate-700/50 rounded-xl p-4">
-      <h2 className="text-slate-300 text-sm font-semibold uppercase tracking-wider mb-1">
-        Installed Capacity vs Current Generation
-      </h2>
+      <div className="mb-1 flex items-center justify-between gap-2">
+        <h2 className="text-slate-300 text-sm font-semibold uppercase tracking-wider">
+          Installed Capacity vs Current Generation
+        </h2>
+        {provenance}
+      </div>
       <p className="text-slate-500 text-xs mb-4">
         Light bar = installed capacity &nbsp;|&nbsp; Dark bar = current generation
       </p>

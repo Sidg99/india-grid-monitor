@@ -1,13 +1,15 @@
 import clsx from 'clsx';
 import { Zap, TrendingUp, TrendingDown } from 'lucide-react';
+import { ReactNode } from 'react';
 
 interface SurplusDeficitProps {
   demandGW: number;
   generationGW: number;
   surplusGW: number;
+  provenance?: ReactNode;
 }
 
-export function SurplusDeficit({ demandGW, generationGW, surplusGW }: SurplusDeficitProps) {
+export function SurplusDeficit({ demandGW, generationGW, surplusGW, provenance }: SurplusDeficitProps) {
   const isSurplus = surplusGW >= 0;
   const absSurplus = Math.abs(surplusGW);
 
@@ -21,7 +23,10 @@ export function SurplusDeficit({ demandGW, generationGW, surplusGW }: SurplusDef
         <span className="text-slate-400 text-xs font-medium uppercase tracking-wider">
           Demand / Supply
         </span>
-        <Zap className="w-4 h-4 text-amber-400" />
+        <div className="flex items-center gap-2">
+          {provenance}
+          <Zap className="w-4 h-4 text-amber-400" />
+        </div>
       </div>
 
       {/* Main numbers */}

@@ -1,110 +1,66 @@
 # India Grid Monitor
 
-A real-time electricity grid dashboard for India, inspired by [kilowatts.io](https://www.kilowatts.io/).
+Real-time electricity dashboard for India, inspired by [kilowatts.io](https://www.kilowatts.io/).
 
-Built with React + TypeScript + Vite. Data from [Electricity Maps](https://electricitymaps.com) and [Open-Meteo](https://open-meteo.com).
+This project now runs in **real-data mode only**:
+- Primary source: National Power Portal (NPP / MERIT feed)
+- No simulated fallback
+- No modelled market or forecast panels
 
----
-
-## What it shows
+## Live panels currently shown
 
 | Panel | Data | Source |
 |---|---|---|
-| Total demand & generation | Live GW | Electricity Maps (`IN` zone) |
-| Solar & wind output | Live GW | Electricity Maps |
-| Carbon intensity | Live gCO₂/kWh | Electricity Maps |
-| Renewable % | Live | Electricity Maps |
-| Regional breakdown | Live GW per zone | Electricity Maps (IN-NO / IN-WE / IN-SO / IN-EA / IN-NE) |
-| Solar & wind forecast | Real weather → estimated GW | Open-Meteo (free, no key) |
-| Wholesale market prices | **Modelled** — not live | Based on IEX / CERC FY 2024-25 averages |
+| Total demand | GW | NPP demand met |
+| Total generation | GW | NPP fuel-wise generation |
+| Fuel mix (thermal/gas/nuclear/hydro/solar/wind) | GW + share | NPP |
+| Surplus / deficit | generation - demand | NPP-derived |
+| Last 24h trend (demand, solar, wind) | time series | NPP |
 
-> **Sandbox vs production key:** Electricity Maps sandbox keys return intentionally inaccurate numbers for integration testing. All panels that say **LIVE** will show real data only with a production key. See [Data Sources](#data-sources) below.
+## Intentionally hidden (until reliable live APIs exist)
 
----
+- Carbon intensity
+- Regional breakdown (NR/WR/SR/ER/NER)
+- Exchange market prices (DAM/RTM/TAM)
+- Weather-based generation forecast
+
+These are hidden because we currently do not have reliable free real-time APIs for them.
+
+## Data source details
+
+NPP dashboard:
+- https://npp.gov.in/dashBoard/gc-map-dashboard-meritchart
+
+Endpoints used:
+- `/dashBoard/demandmet1chartdata?date=YYYY-MM-DD` (demand met)
+- `/dashBoard/demandmet2chartdata?date=YYYY-MM-DD` (fuel-wise generation)
+
+No API key is required.
 
 ## Getting started
-
-### 1. Clone and install
 
 ```bash
 git clone https://github.com/Sidg99/india-grid-monitor.git
 cd india-grid-monitor
 npm install
-```
-
-### 2. Add your Electricity Maps key
-
-```bash
-cp .env.example .env
-# Edit .env and replace your_key_here with your key
-```
-
-Get a free sandbox key (for testing) or a production key at [api.electricitymaps.com](https://api.electricitymaps.com).
-
-### 3. Run
-
-```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open `http://localhost:3000`.
 
----
+## Scripts
 
-## Data sources
-
-### Electricity Maps (generation mix, carbon, regional)
-
-- API docs: [docs.electricitymaps.com](https://docs.electricitymaps.com)
-- Zones used: `IN` (national), `IN-NO`, `IN-WE`, `IN-SO`, `IN-EA`, `IN-NE`
-- Set via `ELECTRICITY_MAPS_TOKEN` in `.env` (dev proxy) and Vercel project env vars (prod proxy)
-- **Sandbox key** → data is intentionally wrong (their disclaimer: *"SANDBOX MODE: intentionally inaccurate data for integration testing"*)
-- **Production key** → real-time generation mix, carbon intensity, and per-zone breakdowns
-
-### Open-Meteo (solar & wind forecast)
-
-- Free, no API key required
-- Fetches `shortwave_radiation` and `wind_speed_100m` at 22.5°N, 82.5°E (central India)
-- Converts weather readings to estimated GW using India's installed capacity (CEA 2024-25):
-  - Solar: 100 GW installed · peak factor 0.65
-  - Wind: 47 GW installed · simplified power curve (cut-in 3 m/s, rated 12 m/s)
-- Single-point approximation — India spans ~21° of latitude so regional accuracy varies
-
-### Wholesale market (DAM / RTM / TAM)
-
-**No free real-time API exists for Indian power exchange prices.** This panel is modelled.
-
-- Price levels based on IEX FY 2024-25 averages from [CERC Market Monitoring Report](http://www.cercind.gov.in)
-- Hourly shape based on typical merit-order dispatch (cheap overnight, peak evening)
-- IEX provides data via a paid membership API — [iexindia.com](https://www.iexindia.com)
-- Vidyut Pravah (govt portal) shows prices in its UI but has no public API
-- See [CONTRIBUTING.md](CONTRIBUTING.md#the-iex-data-gap) for full detail on this known gap
-
-### Simulation fallback
-
-If the Electricity Maps API is unavailable or returns zeros, the app falls back to `buildSnapshot()` in `src/data/gridSimulator.ts` — a realistic model based on CEA installed capacities and POSOCO demand patterns. All simulated panels are labelled.
-
----
+- `npm run dev` - local dev server
+- `npm run build` - production build
+- `npm run test` - unit tests (Vitest)
 
 ## Tech stack
 
-| | |
-|---|---|
-| Framework | React 18 + TypeScript |
-| Build | Vite |
-| Charts | Recharts |
-| Styling | Tailwind CSS (dark theme) |
-| Icons | lucide-react |
-| Date handling | date-fns |
-
----
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for a full guide including data source details, known gaps, and ideas for future improvements.
-
----
+- React 18 + TypeScript
+- Vite
+- Recharts
+- Tailwind CSS
 
 ## License
 
-MIT © 2025 [Sidg99](https://github.com/Sidg99)
+MIT
