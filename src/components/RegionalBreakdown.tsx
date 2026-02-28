@@ -48,8 +48,8 @@ export function RegionalBreakdown({ regions }: RegionalBreakdownProps) {
                       <div className="flex items-center gap-1.5">
                         <p className="font-semibold text-slate-200">{r.shortName}</p>
                         {r.isSimulated
-                          ? <WifiOff className="w-3 h-3 text-amber-500" title="Simulated data" />
-                          : <Wifi    className="w-3 h-3 text-green-500" title="Live data" />
+                          ? <WifiOff className="w-3 h-3 text-amber-500" aria-label="Simulated data" />
+                          : <Wifi    className="w-3 h-3 text-green-500" aria-label="Live data" />
                         }
                       </div>
                       <p className="text-slate-500 text-[10px]">{r.name}</p>
