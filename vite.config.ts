@@ -12,6 +12,12 @@ export default defineConfig({
         rewrite: (path) => path.replace(/^\/npp-api/, ''),
         secure: true,
       },
+      '/iex-api': {
+        target: 'https://www.iexindia.com',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/iex-api/, ''),
+        secure: true,
+      },
     },
   },
 });

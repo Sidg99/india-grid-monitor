@@ -1,4 +1,7 @@
+import { useCallback } from 'react';
 import { useGridData } from './hooks/useGridData';
+import { useNppOperationsData } from './hooks/useNppOperationsData';
+import { useIexMarketData } from './hooks/useIexMarketData';
 import { Header } from './components/Header';
 import { MetricCard } from './components/MetricCard';
 import { GenerationMix } from './components/GenerationMix';
@@ -7,10 +10,28 @@ import { SurplusDeficit } from './components/SurplusDeficit';
 import { Footer } from './components/Footer';
 import { Zap, Sun, Wind, Flame } from 'lucide-react';
 import { DataProvenanceBadge } from './components/DataProvenanceBadge';
+import { NppOperationsPanel } from './components/NppOperationsPanel';
+import { IexMarketPanel } from './components/IexMarketPanel';
 
 export default function App() {
   const { data, lastUpdated, isLive, setIsLive, refresh, source, error } = useGridData();
+  const {
+    regions,
+    states,
+    plants,
+    loading: opsLoading,
+    error: opsError,
+    refresh: refreshOperations,
+  } = useNppOperationsData(isLive);
+  const { snapshot: iexMarket, loading: iexLoading, error: iexError, refresh: refreshIex } = useIexMarketData(isLive);
   const gridBadge = <DataProvenanceBadge kind="live" label="NPP live" />;
+  const opsBadge = <DataProvenanceBadge kind="live" label="NPP dashboard endpoints" />;
+  const iexBadge = <DataProvenanceBadge kind="live" label="IEX live webpage feed" />;
+  const refreshAll = useCallback(() => {
+    refresh();
+    refreshOperations();
+    refreshIex();
+  }, [refresh, refreshOperations, refreshIex]);
 
   if (!data) {
     return (
@@ -21,7 +42,7 @@ export default function App() {
           source={source}
           error={error}
           onToggleLive={() => setIsLive(v => !v)}
-          onRefresh={refresh}
+          onRefresh={refreshAll}
         />
         <main className="mx-auto max-w-screen-2xl px-4 py-8">
           <div className="rounded-xl border border-slate-700/50 bg-slate-800/60 p-5 text-sm text-slate-300">
@@ -44,7 +65,7 @@ export default function App() {
         source={source}
         error={error}
         onToggleLive={() => setIsLive(v => !v)}
-        onRefresh={refresh}
+        onRefresh={refreshAll}
       />
 
       <main className="mx-auto max-w-screen-2xl space-y-6 px-4 py-6">
@@ -109,11 +130,26 @@ export default function App() {
           <ForecastChart points={data.history24h} provenance={gridBadge} />
         </section>
 
+        <section>
+          <IexMarketPanel snapshot={iexMarket} loading={iexLoading} error={iexError} provenance={iexBadge} />
+        </section>
+
+        <section>
+          <NppOperationsPanel
+            regions={regions}
+            states={states}
+            plants={plants}
+            loading={opsLoading}
+            error={opsError}
+            provenance={opsBadge}
+          />
+        </section>
+
         <section className="rounded-xl border border-slate-700/50 bg-slate-800/60 p-4 text-xs text-slate-400">
           <p className="font-semibold uppercase tracking-wider text-slate-300">Not shown intentionally</p>
           <p className="mt-1">
-            Carbon intensity, regional breakdown, and exchange market prices are hidden because this app currently has no
-            reliable free real-time API source for those panels.
+            Carbon intensity and weather-based day-ahead forecast are hidden because this app currently has no reliable
+            free real-time API source for those panels.
           </p>
         </section>
       </main>

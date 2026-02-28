@@ -3,6 +3,10 @@
     {
       "source": "/npp-api/:path*",
       "destination": "https://npp.gov.in/dashBoard/:path*"
+    },
+    {
+      "source": "/iex-api/:path*",
+      "destination": "https://www.iexindia.com/:path*"
     }
   ]
 }
